@@ -1,0 +1,128 @@
+---
+title: 'Remote nursing jobs census with SearchApi'
+date: '2026-12-07'
+draft: true
+categories:
+    - dev
+    - data
+description: "How I built a reproducible snapshot census of US remote nursing jobs with four SearchApi job engines, from query matrix to normalization, dedupe, and cost."
+image: ../../assets/profile-pic.jpg
+keywords:
+    - SearchApi
+    - remote nursing
+    - job census
+    - data engineering
+    - google jobs
+    - indeed
+    - linkedin
+    - ziprecruiter
+---
+
+
+
+> TL;DR: I made a snapshot data dive into the remote nursing jobs industry using SearchApi and Jobboardly jobs data and there were some interesting insights
+
+I help run [Nurse Remotely](https://www.nurseremotely.com/jobs), and my buddy [Philip Layog](https://www.instagram.com/wfh.nurse.life/) has been doing his best to put out the idea and reality that nurses have a growing stake in the work-from-home movement. We built a job board catering to that crowd. I wanted to shed some light on what the state of this growing industry is.
+
+So through a few searches using [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) and also the internal jobs data that comes from using Jobboardly (our platform that Nurse Remotely is built on), I built a census. The code is [here](https://github.com/ulukfuni/remote-nursing-job-census). 
+
+## How to use SearchApi
+```js
+
+const API_URL = 'https://www.searchapi.io/api/v1/search';
+const API_KEY = process.env.SEARCHAPI_API_KEY;
+
+const params = new URLSearchParams({
+  engine: 'google_jobs',
+  q: 'remote registered nurse',
+  location: 'United States',
+  gl: 'us',
+  hl: 'en',
+});
+
+const res = await fetch(`${API_URL}?${params}`, {
+  headers: { Authorization: `Bearer ${API_KEY}` },
+});
+
+const data = await res.json();
+const jobs = data.jobs?.slice(0, 3) ?? [];
+for (const j of jobs)
+  console.log(j.title, '|', j.company_name);
+```
+[SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) is a SERP-style API which means it's an API that scrapes search engines. Example of a use case above. You can just take this above code, change params to whatever you want and run it as a script, of course you would need a SearchApi API key first.
+
+I wanted to speak more about [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) before I start touch on remote nursing jobs. Given the rise of agentic development, having web search for your agents is super essential. Of course with agents, you are relying on their underlying training data so the agent may be biased towards one way or another (for instance, using NextJs as opposed to Vite/React). 
+
+To get the agent to consider other avenues of information, for example, a deep research agent using [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) would be a very token efficient way to do web search. SearchApi is just one REST endpoint and you give it a few params (engine, q for query and the API key) and it gives back a structured JSON shape. That is way better than telling the agent to use computer use and then waste tokens for it to go try web search via the Google website. 
+
+If you are not building your own AI agent and just want those web search capabilities in your standard chatbot, [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) also has an MCP server that is easy to set up for your chatbot of choice.
+
+
+## Why Remote Nursing Jobs feel undiscoverable 
+
+So onto the remote nursing jobs. I set out to solve with the use of SearchApi and other data I have gathered to see if there was more out there in the wide world of search for a job seeker than just using Google/LinkedIn/Indeed. 
+
+Remote nursing jobs are not much advertised all that well and it's really up to recruiters to look for established nurses already doing the nursing job and convince them that their nursing experience is needed here in the roles they are recruiting for. It is usually tech companies that are operating in the healthcare space that are in need of nurses.
+
+I am here to give you a look into the actual job data that exists via my own research. Disclaimer: this is just a snapshot, there may be more data out there or some of the jobs data may be stale by the time you lay eyes on it.
+
+## 12 Queries, 4 Engines, One Sweep for all the data
+
+In order to get all the data in one place, we need to have a bunch of queries in one sweep in order to get our snapshot. So we are targeting remote nursing jobs, telehealth-nurse, utilization-review, case-manager, triage, informatics, etc. A lot of the target keywords encompass where the field of remote nursing is going.  
+
+```js
+export const QUERIES = [
+  { slug: 'remote-registered-nurse', q: 'remote registered nurse' },
+  { slug: 'remote-rn', q: 'remote RN' },
+  { slug: 'telehealth-nurse', q: 'telehealth nurse' },
+  // ... utilization review, case manager, triage,
+  // prior auth, CDI, informatics, educator, home health
+];
+```
+
+Engine describes what platform and we also want to set caps as well. I chose the platforms that are familiar to me and the most popular for job searching.
+
+```js
+{ engine: 'google_jobs', maxPages: 3,
+  params: { location: 'United States', gl: 'us', hl: 'en' } },
+{ engine: 'indeed_jobs', maxPages: 1, // no documented pagination
+  params: { location: 'United States', gl: 'us' } },
+{ engine: 'linkedin_jobs', maxPages: 3, // 60 + 10 + 10
+  params: { location: 'United States', time_period: 'last_week' } },
+{ engine: 'ziprecruiter_jobs', maxPages: 3, // 20 per page
+  params: { location: 'Remote', country: 'us',
+    work_arrangement: 'remote', time_period: 'last_10_days' } },
+```
+
+I have a collector script that collects all the results from all the sources (engines above) and even handles the pagination as well. That code is [here](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/census.mjs)
+
+
+## Normalizing Pay and Remote Flags
+
+With any data from different sources, we have to make sure the data (even jobs data), is somewhat the same. This is normalization. [`lib.mjs`](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/lib.mjs) is the script we are using to funnel all the data and make them all the same with these parameters: title, employer, location, pay, posted date, etc. There is one thing that the jobs data does not signal too well when it comes to remote: remote can be implied from the posting/title itself or there is an actual flag that denotes that it's remote. We are using assumptions here for that. 
+
+Pay also has some weirdness to fix up as LinkedIn jobs don't show pay at all while Indeed and ZipRecruiter give numbers (like 54,000) and Google gives text.
+
+
+## Cross Checking our Findings vs NurseRemotely data
+
+I also wanted to see how SearchApi results fared against what we have in the NurseRemotely job board. So in order to gather jobs data from NurseRemotely, a script is needed to gather jobs data on the NurseRemotely job board side and a comparison as well ([here](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/compare-jobboardly.mjs) and some [metric comparisons](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/analyze.mjs#L584)).
+
+From what I can tell, jobs data from SearchApi is a wider net because of the engines we used and the jobs data from SearchApi is more implied to be remote because some did not come back with the remote flag and we had to infer from the data if they had some keywords in the title/description or other information that came back.
+
+The numbers suggest that broad queries (using just the keywords like "remote nurse jobs" or "telehealth nurse") in SearchApi skewed the results to bring back a larger number of job data but quality-wise, the job postings were more surface-level than the job postings from NurseRemotely. I can only theorize that this is because of the tweaking of keywords search that was done by my partners at NurseRemotely that have more industry knowledge of what the job titles look like as the industry evolves as time goes on. 
+
+## Reproduce the Census
+
+You can pull down the repository from my [GitHub](https://github.com/ulukfuni/remote-nursing-job-census) and change any parameters to see other industries (I would be curious to see the state of SWE jobs at this point in time). To do so:
+
+```bash
+git clone https://github.com/ulukfuni/remote-nursing-job-census.git
+cd remote-nursing-job-census
+cp .env.example .env   # set SEARCHAPI_API_KEY
+npm run census          # live four-API sweep into .data/
+npm run analyze         # normalize, dedupe, write .data/report.{json,md}
+npm run verify          # recompute the headline counts
+```
+
+There are other instructions [here](https://github.com/ulukfuni/remote-nursing-job-census#quickstart).
