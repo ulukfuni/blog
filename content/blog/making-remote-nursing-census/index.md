@@ -25,9 +25,16 @@ I help run [Nurse Remotely](https://www.nurseremotely.com/jobs), and my buddy [P
 
 So through a few searches using [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) and also the internal jobs data that comes from using Jobboardly (our platform that Nurse Remotely is built on), I built a census. The code is [here](https://github.com/ulukfuni/remote-nursing-job-census). 
 
+## Prerequisites
+
+- Node 22.9+ (`node --version`) — no `npm install`, the repo has zero dependencies
+- A SearchApi key as `SEARCHAPI_API_KEY` in `.env` (copy from `.env.example`)
+- The census repo: `git clone https://github.com/ulukfuni/remote-nursing-job-census.git`
+
 ## How to use SearchApi
 ```js
 
+// check.mjs — minimal example, needs Node 22.9+ (.mjs for top-level await)
 const API_URL = 'https://www.searchapi.io/api/v1/search';
 const API_KEY = process.env.SEARCHAPI_API_KEY;
 
@@ -56,6 +63,7 @@ To get the agent to consider other avenues of information, for example, a deep r
 
 If you are not building your own AI agent and just want those web search capabilities in your standard chatbot, [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) also has an MCP server that is easy to set up for your chatbot of choice.
 
+![SearchApi logo — black horizontal lockup for light backgrounds](/searchapi-logo.png)
 
 ## Why Remote Nursing Jobs feel undiscoverable 
 
@@ -70,27 +78,49 @@ I am here to give you a look into the actual job data that exists via my own res
 In order to get all the data in one place, we need to have a bunch of queries in one sweep in order to get our snapshot. So we are targeting remote nursing jobs, telehealth-nurse, utilization-review, case-manager, triage, informatics, etc. A lot of the target keywords encompass where the field of remote nursing is going.  
 
 ```js
+// queries.mjs — fixed 12-query matrix, frozen for the snapshot
 export const QUERIES = [
   { slug: 'remote-registered-nurse', q: 'remote registered nurse' },
   { slug: 'remote-rn', q: 'remote RN' },
   { slug: 'telehealth-nurse', q: 'telehealth nurse' },
-  // ... utilization review, case manager, triage,
-  // prior auth, CDI, informatics, educator, home health
+  { slug: 'telenursing', q: 'telenursing' },
+  { slug: 'utilization-review-nurse', q: 'utilization review nurse' },
+  { slug: 'rn-case-manager-remote', q: 'RN case manager remote' },
+  { slug: 'nurse-triage-remote', q: 'nurse triage remote' },
+  { slug: 'prior-authorization-nurse', q: 'prior authorization nurse' },
+  { slug: 'cdi-specialist-rn', q: 'clinical documentation specialist RN' },
+  { slug: 'nurse-informatics-remote', q: 'nurse informatics remote' },
+  { slug: 'remote-nurse-educator', q: 'remote nurse educator' },
+  { slug: 'home-health-rn-remote', q: 'home health RN remote' }
 ];
 ```
 
 Engine describes what platform and we also want to set caps as well. I chose the platforms that are familiar to me and the most popular for job searching.
 
 ```js
-{ engine: 'google_jobs', maxPages: 3,
-  params: { location: 'United States', gl: 'us', hl: 'en' } },
-{ engine: 'indeed_jobs', maxPages: 1, // no documented pagination
-  params: { location: 'United States', gl: 'us' } },
-{ engine: 'linkedin_jobs', maxPages: 3, // 60 + 10 + 10
-  params: { location: 'United States', time_period: 'last_week' } },
-{ engine: 'ziprecruiter_jobs', maxPages: 3, // 20 per page
-  params: { location: 'Remote', country: 'us',
-    work_arrangement: 'remote', time_period: 'last_10_days' } },
+// queries.mjs — engine caps for the US-only snapshot
+export const ENGINES = [
+  {
+    engine: 'google_jobs',
+    maxPages: 5,
+    params: { location: 'United States', gl: 'us', hl: 'en' }
+  },
+  {
+    engine: 'indeed_jobs',
+    maxPages: 1, // no documented pagination parameter: extra pages would refetch page 1
+    params: { location: 'United States', gl: 'us' }
+  },
+  {
+    engine: 'linkedin_jobs',
+    maxPages: 5, // page 1 = 60, later pages = 10
+    params: { location: 'United States', time_period: 'last_week' }
+  },
+  {
+    engine: 'ziprecruiter_jobs',
+    maxPages: 10, // 20 per page, 10 pages max
+    params: { location: 'Remote', country: 'us', work_arrangement: 'remote', time_period: 'last_10_days' }
+  }
+];
 ```
 
 I have a collector script that collects all the results from all the sources (engines above) and even handles the pagination as well. That code is [here](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/census.mjs)
@@ -118,10 +148,12 @@ You can pull down the repository from my [GitHub](https://github.com/ulukfuni/re
 ```bash
 git clone https://github.com/ulukfuni/remote-nursing-job-census.git
 cd remote-nursing-job-census
-cp .env.example .env   # set SEARCHAPI_API_KEY
-npm run census          # live four-API sweep into .data/
-npm run analyze         # normalize, dedupe, write .data/report.{json,md}
-npm run verify          # recompute the headline counts
+node --version           # needs 22.9+ (no npm install — zero dependencies)
+npm test                 # offline: parsers, dedupe, mocked collector
+cp .env.example .env     # set SEARCHAPI_API_KEY
+npm run census            # live four-engine sweep into .data/
+npm run analyze           # normalize, dedupe, write .data/report.{json,md}
+npm run verify            # recompute the headline counts
 ```
 
 There are other instructions [here](https://github.com/ulukfuni/remote-nursing-job-census#quickstart).
