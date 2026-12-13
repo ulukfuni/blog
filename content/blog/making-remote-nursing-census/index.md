@@ -23,7 +23,7 @@ keywords:
 
 I help run [Nurse Remotely](https://www.nurseremotely.com/jobs), and my buddy [Philip Layog](https://www.instagram.com/wfh.nurse.life/) has been doing his best to put out the idea and reality that nurses have a growing stake in the work-from-home movement. We built a job board catering to that crowd. I wanted to shed some light on what the state of this growing industry is.
 
-So through a few searches using [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) and also the internal jobs data that comes from using Jobboardly (our platform that Nurse Remotely is built on), I built a census. The code is [here](https://github.com/ulukfuni/remote-nursing-job-census). 
+So through a few searches using [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) and also the internal jobs data that comes from using Jobboardly (our platform that Nurse Remotely is built on), I built a census. The code lives in the [census repo](https://github.com/ulukfuni/remote-nursing-job-census). 
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ So through a few searches using [SearchApi](https://www.searchapi.io/?utm_source
 - A SearchApi key as `SEARCHAPI_API_KEY` in `.env` (copy from `.env.example`)
 - The census repo: `git clone https://github.com/ulukfuni/remote-nursing-job-census.git`
 
-## How to use SearchApi
+## How to Use SearchApi
 ```js
 
 // check.mjs — minimal example, needs Node 22.9+ (.mjs for top-level await)
@@ -65,7 +65,7 @@ If you are not building your own AI agent and just want those web search capabil
 
 ![SearchApi logo — black horizontal lockup for light backgrounds](/searchapi-logo.png)
 
-## Why Remote Nursing Jobs feel undiscoverable 
+## Why Remote Nursing Jobs Feel Undiscoverable 
 
 So onto the remote nursing jobs. I set out to solve with the use of SearchApi and other data I have gathered to see if there was more out there in the wide world of search for a job seeker than just using Google/LinkedIn/Indeed. 
 
@@ -73,7 +73,7 @@ Remote nursing jobs are not much advertised all that well and it's really up to 
 
 I am here to give you a look into the actual job data that exists via my own research. Disclaimer: this is just a snapshot, there may be more data out there or some of the jobs data may be stale by the time you lay eyes on it.
 
-## 12 Queries, 4 Engines, One Sweep for all the data
+## 12 Queries, 4 Engines, One Sweep for All the Data
 
 In order to get all the data in one place, we need to have a bunch of queries in one sweep in order to get our snapshot. So we are targeting remote nursing jobs, telehealth-nurse, utilization-review, case-manager, triage, informatics, etc. A lot of the target keywords encompass where the field of remote nursing is going.  
 
@@ -123,7 +123,7 @@ export const ENGINES = [
 ];
 ```
 
-I have a collector script that collects all the results from all the sources (engines above) and even handles the pagination as well. That code is [here](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/census.mjs)
+I have a [collector script](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/census.mjs) that collects all the results from all the sources (engines above) and even handles the pagination as well.
 
 
 ## Normalizing Pay and Remote Flags
@@ -133,17 +133,22 @@ With any data from different sources, we have to make sure the data (even jobs d
 Pay also has some weirdness to fix up as LinkedIn jobs don't show pay at all while Indeed and ZipRecruiter give numbers (like 54,000) and Google gives text.
 
 
-## Cross Checking our Findings vs NurseRemotely data
+## Cross Checking our Findings vs NurseRemotely Data
 
-I also wanted to see how SearchApi results fared against what we have in the NurseRemotely job board. So in order to gather jobs data from NurseRemotely, a script is needed to gather jobs data on the NurseRemotely job board side and a comparison as well ([here](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/compare-jobboardly.mjs) and some [metric comparisons](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/analyze.mjs#L584)).
+I also wanted to see how SearchApi results fared against what we have in the NurseRemotely job board. So in order to gather jobs data from NurseRemotely, a script is needed to gather jobs data on the NurseRemotely job board side and a comparison as well ([board comparison script](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/compare-jobboardly.mjs) and some [metric analysis](https://github.com/ulukfuni/remote-nursing-job-census/blob/main/analyze.mjs#L584)).
 
 From what I can tell, jobs data from SearchApi is a wider net because of the engines we used and the jobs data from SearchApi is more implied to be remote because some did not come back with the remote flag and we had to infer from the data if they had some keywords in the title/description or other information that came back.
 
 The numbers suggest that broad queries (using just the keywords like "remote nurse jobs" or "telehealth nurse") in SearchApi skewed the results to bring back a larger number of job data but quality-wise, the job postings were more surface-level than the job postings from NurseRemotely. I can only theorize that this is because of the tweaking of keywords search that was done by my partners at NurseRemotely that have more industry knowledge of what the job titles look like as the industry evolves as time goes on. 
 
+## What the Sweep Found
+
+- We got 2,271 results back and 1,602 were dated inside the 7-day window. Of those 1,602, 1353 were remote positions. There were a few results that came back as duplicates, 762 to be exact. That is quite a bit of duplication but we did do searches across 4 engines/platforms.
+- In order to get the above results, there were 119 search queries and then 150 detail queries to get more information if necessary (dependent on engine and platform, some came back with all the information, some did not). The total cost that came back is around $1.08 which checks out since 1k requests cost about $4. 
+
 ## Reproduce the Census
 
-You can pull down the repository from my [GitHub](https://github.com/ulukfuni/remote-nursing-job-census) and change any parameters to see other industries (I would be curious to see the state of SWE jobs at this point in time). To do so:
+You can pull down the repository from my [census repo on GitHub](https://github.com/ulukfuni/remote-nursing-job-census) and change any parameters to see other industries (I would be curious to see the state of SWE jobs at this point in time). To do so:
 
 ```bash
 git clone https://github.com/ulukfuni/remote-nursing-job-census.git
@@ -156,4 +161,4 @@ npm run analyze           # normalize, dedupe, write .data/report.{json,md}
 npm run verify            # recompute the headline counts
 ```
 
-There are other instructions [here](https://github.com/ulukfuni/remote-nursing-job-census#quickstart).
+More options are in the [repo quickstart](https://github.com/ulukfuni/remote-nursing-job-census#quickstart) - offline demo, cost plan, board comparsion.
