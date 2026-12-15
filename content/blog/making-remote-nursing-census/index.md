@@ -19,7 +19,7 @@ keywords:
 
 
 
-> TL;DR: I made a snapshot data dive into the remote nursing jobs industry using SearchApi and Jobboardly jobs data and there were some interesting insights
+> TL;DR: I made a snapshot data dive into the remote nursing jobs industry using SearchApi and Jobboardly jobs data and there were some interesting insights. Here is the [snapshot article](https://www.nurseremotely.com/blog/state-of-remote-nursing-jobs)
 
 I help run [Nurse Remotely](https://www.nurseremotely.com/jobs), and my buddy [Philip Layog](https://www.instagram.com/wfh.nurse.life/) has been doing his best to put out the idea and reality that nurses have a growing stake in the work-from-home movement. We built a job board catering to that crowd. I wanted to shed some light on what the state of this growing industry is.
 
