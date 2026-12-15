@@ -1,6 +1,6 @@
 ---
 title: 'Remote nursing jobs census with SearchApi'
-date: '2026-12-07'
+date: '2026-12-15'
 categories:
     - dev
     - data
