@@ -55,7 +55,7 @@ const jobs = data.jobs?.slice(0, 3) ?? [];
 for (const j of jobs)
   console.log(j.title, '|', j.company_name);
 ```
-[SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) is a SERP-style API which means it's an API that scrapes search engines. Example of a use case above. You can just take this above code, change params to whatever you want and run it as a script, of course you would need a SearchApi API key first.
+[SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) is a SERP API which means it's an API that scrapes search engines. Example of a use case above. You can just take this above code, change params to whatever you want and run it as a script, of course you would need a SearchApi API key first.
 
 I wanted to speak more about [SearchApi](https://www.searchapi.io/?utm_source=dev&utm_medium=ambassador&utm_campaign=vietnguyen.site) before I start touch on remote nursing jobs. Given the rise of agentic development, having web search for your agents is super essential. Of course with agents, you are relying on their underlying training data so the agent may be biased towards one way or another (for instance, using NextJs as opposed to Vite/React). 
 
